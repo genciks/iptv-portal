@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IPTV Pro — Dërgo Listën Online</title>
+  <title>IPTV Pro — Portal Listash</title>
   <style>
     :root {
       --bg: #0b090c;
@@ -53,7 +53,7 @@
       outline: none;
     }
     input:focus, textarea:focus, select:focus { border-color: var(--accent); }
-    textarea { min-height: 170px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+    textarea { min-height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
     .tabs { display: flex; gap: 8px; margin: 16px 0 12px; flex-wrap: wrap; }
     .tab {
       background: var(--card);
@@ -87,8 +87,15 @@
       cursor: pointer;
       font-size: 14px;
     }
-    .out {
+    .box-cfg {
       margin-top: 18px;
+      background: #120f15;
+      border: 1px dashed rgba(255,255,255,0.22);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .out {
+      margin-top: 16px;
       background: #0e0c10;
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -112,7 +119,7 @@
 <body>
   <div class="wrap">
     <h1>IPTV Pro — Portal Listash</h1>
-    <p class="sub">Vendos MAC dhe PIN-in e pajisjes, ngarko listën M3U ose Xtream dhe gjenero linkun/skedarin për ta dërguar direkt në aplikacion.</p>
+    <p class="sub">Vendos MAC dhe PIN-in e pajisjes dhe dërgo listën M3U ose Xtream direkt në aplikacionin AlbkosTV / IPTV Pro.</p>
 
     <div class="grid">
       <div>
@@ -166,8 +173,13 @@
       <textarea id="raw-text" placeholder="#EXTM3U&#10;#EXTINF:-1,Kanal 1&#10;http://..."></textarea>
     </div>
 
+    <div class="box-cfg" style="display:none;">
+      <label for="fb-url">Firebase Realtime Database URL (ruhet në shfletues)</label>
+      <input id="fb-url" type="url" placeholder="https://projekti-yt-default-rtdb.firebaseio.com" />
+    </div>
+
     <div class="actions">
-      <button type="button" class="primary" id="btn-generate">Gjenero Linkun &amp; Përmbledhjen</button>
+      <button type="button" class="primary" id="btn-send-fb">Dërgo në Aplikacion</button>
       <button type="button" class="secondary" id="btn-download">Shkarko playlist.m3u</button>
       <button type="button" class="secondary" id="btn-copy">Kopjo Linkun</button>
     </div>
@@ -179,6 +191,10 @@
   </div>
 
   <script>
+    const FB_CFG_KEY = 'iptv_portal_fb_url_v1';
+    const fbInput = document.getElementById('fb-url');
+    try { fbInput.value = localStorage.getItem(FB_CFG_KEY) || 'https://albkostv-a0b6d-default-rtdb.firebaseio.com'; } catch (_) { fbInput.value = 'https://albkostv-a0b6d-default-rtdb.firebaseio.com'; }
+
     let mode = 'm3u';
     const tabs = document.querySelectorAll('.tab');
     const panels = {
@@ -201,6 +217,10 @@
       document.getElementById('raw-text').value = await f.text();
     });
 
+    function normalizeMacKey(mac) {
+      return mac.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
     function buildPlaylistUrl() {
       if (mode === 'm3u') {
         return document.getElementById('m3u-url').value.trim();
@@ -213,29 +233,60 @@
         if (!host || !user || !pass) return '';
         return `${host}/get.php?username=${user}&password=${pass}&type=m3u_plus&output=${out}`;
       }
-      const txt = document.getElementById('raw-text').value.trim();
-      if (!txt) return '';
-      const blob = new Blob([txt], { type: 'audio/x-mpegurl' });
-      return URL.createObjectURL(blob);
+      return '';
     }
 
-    document.getElementById('btn-generate').addEventListener('click', () => {
+    document.getElementById('btn-send-fb').addEventListener('click', async () => {
       const mac = document.getElementById('mac').value.trim();
       const pin = document.getElementById('pin').value.trim();
+      const fbBase = (fbInput.value || '').trim().replace(/\/+$/, '');
+      const rawText = document.getElementById('raw-text').value.trim();
       const url = buildPlaylistUrl();
       const out = document.getElementById('out');
       const status = document.getElementById('out-status');
       const box = document.getElementById('out-url');
-      if (!mac || !pin || !url) {
+
+      if (!mac || !pin || (!url && !rawText)) {
         status.textContent = 'Plotëso MAC, PIN dhe listën (M3U / Xtream / tekst).';
         status.style.color = '#f87171';
         out.classList.add('show');
         return;
       }
-      status.textContent = `Pajisja: ${mac} • PIN: ${pin} — Gati për import në IPTV Pro`;
-      status.style.color = '#22c55e';
-      box.textContent = url;
-      out.classList.add('show');
+      if (!fbBase) {
+        status.textContent = 'Vendos URL-në e Firebase Realtime Database.';
+        status.style.color = '#f87171';
+        out.classList.add('show');
+        return;
+      }
+
+      try { localStorage.setItem(FB_CFG_KEY, fbBase); } catch (_) {}
+
+      const key = normalizeMacKey(mac);
+      const endpoint = `${fbBase}/devices/${encodeURIComponent(key)}.json`;
+      const payload = {
+        mac,
+        pin,
+        url,
+        rawM3u: mode === 'raw' ? rawText : '',
+        updatedAt: Date.now()
+      };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        status.textContent = `U dërgua me sukses te ${mac} (PIN: ${pin})`;
+        status.style.color = '#22c55e';
+        box.textContent = url || 'Skedar/tekst M3U u ruajt në Firebase';
+        out.classList.add('show');
+      } catch (err) {
+        status.textContent = 'Gabim gjatë dërgimit: ' + err.message;
+        status.style.color = '#f87171';
+        out.classList.add('show');
+      }
     });
 
     document.getElementById('btn-copy').addEventListener('click', async () => {
