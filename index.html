@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IPTV Pro — Dërgo Listën Online</title>
+  <style>
+    :root {
+      --bg: #0b090c;
+      --panel: #17141a;
+      --card: #221d26;
+      --accent: #dc0d15;
+      --accent-2: #8a0409;
+      --text: #f8fafc;
+      --muted: #a1a1aa;
+      --border: rgba(255, 255, 255, 0.14);
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #3b070c 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 760px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.55);
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input, textarea, select {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    textarea { min-height: 170px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+    .tabs { display: flex; gap: 8px; margin: 16px 0 12px; flex-wrap: wrap; }
+    .tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: transparent; }
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: 0;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .out {
+      margin-top: 18px;
+      background: #0e0c10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: none;
+    }
+    .out.show { display: block; }
+    .ok { color: var(--ok); font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+    .link-box {
+      width: 100%;
+      background: var(--card);
+      color: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12.5px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>IPTV Pro — Portal Listash</h1>
+    <p class="sub">Vendos MAC dhe PIN-in e pajisjes, ngarko listën M3U ose Xtream dhe gjenero linkun/skedarin për ta dërguar direkt në aplikacion.</p>
+
+    <div class="grid">
+      <div>
+        <label for="mac">MAC Address</label>
+        <input id="mac" type="text" placeholder="02:aa:bb:cc:dd:ee" required />
+      </div>
+      <div>
+        <label for="pin">Device Key (PIN)</label>
+        <input id="pin" type="text" placeholder="123456" required />
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab active" data-mode="m3u">M3U URL</button>
+      <button type="button" class="tab" data-mode="xtream">Xtream Codes</button>
+      <button type="button" class="tab" data-mode="raw">Tekst / Skedar M3U</button>
+    </div>
+
+    <div id="panel-m3u">
+      <label for="m3u-url">Linku M3U / M3U8</label>
+      <input id="m3u-url" type="url" placeholder="http://server.example/get.php?username=...&type=m3u_plus" />
+    </div>
+
+    <div id="panel-xtream" style="display:none;">
+      <div class="grid">
+        <div>
+          <label for="xt-host">Host / Server URL</label>
+          <input id="xt-host" type="url" placeholder="http://server.example:8080" />
+        </div>
+        <div>
+          <label for="xt-out">Output</label>
+          <select id="xt-out">
+            <option value="ts">MPEG-TS (.ts)</option>
+            <option value="m3u8">HLS (.m3u8)</option>
+          </select>
+        </div>
+        <div>
+          <label for="xt-user">Username</label>
+          <input id="xt-user" type="text" placeholder="username" />
+        </div>
+        <div>
+          <label for="xt-pass">Password</label>
+          <input id="xt-pass" type="text" placeholder="password" />
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-raw" style="display:none;">
+      <label for="raw-file">Ngarko skedar .m3u / .m3u8 ose ngjit përmbajtjen</label>
+      <input id="raw-file" type="file" accept=".m3u,.m3u8,text/plain" style="margin-bottom:10px;" />
+      <textarea id="raw-text" placeholder="#EXTM3U&#10;#EXTINF:-1,Kanal 1&#10;http://..."></textarea>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="primary" id="btn-generate">Gjenero Linkun &amp; Përmbledhjen</button>
+      <button type="button" class="secondary" id="btn-download">Shkarko playlist.m3u</button>
+      <button type="button" class="secondary" id="btn-copy">Kopjo Linkun</button>
+    </div>
+
+    <div id="out" class="out">
+      <div class="ok" id="out-status">Gati për dërgim.</div>
+      <div class="link-box" id="out-url"></div>
+    </div>
+  </div>
+
+  <script>
+    let mode = 'm3u';
+    const tabs = document.querySelectorAll('.tab');
+    const panels = {
+      m3u: document.getElementById('panel-m3u'),
+      xtream: document.getElementById('panel-xtream'),
+      raw: document.getElementById('panel-raw')
+    };
+
+    tabs.forEach(t => t.addEventListener('click', () => {
+      mode = t.dataset.mode;
+      tabs.forEach(x => x.classList.toggle('active', x === t));
+      Object.entries(panels).forEach(([k, el]) => {
+        el.style.display = k === mode ? 'block' : 'none';
+      });
+    }));
+
+    document.getElementById('raw-file').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      document.getElementById('raw-text').value = await f.text();
+    });
+
+    function buildPlaylistUrl() {
+      if (mode === 'm3u') {
+        return document.getElementById('m3u-url').value.trim();
+      }
+      if (mode === 'xtream') {
+        const host = document.getElementById('xt-host').value.trim().replace(/\/+$/, '');
+        const user = encodeURIComponent(document.getElementById('xt-user').value.trim());
+        const pass = encodeURIComponent(document.getElementById('xt-pass').value.trim());
+        const out = document.getElementById('xt-out').value;
+        if (!host || !user || !pass) return '';
+        return `${host}/get.php?username=${user}&password=${pass}&type=m3u_plus&output=${out}`;
+      }
+      const txt = document.getElementById('raw-text').value.trim();
+      if (!txt) return '';
+      const blob = new Blob([txt], { type: 'audio/x-mpegurl' });
+      return URL.createObjectURL(blob);
+    }
+
+    document.getElementById('btn-generate').addEventListener('click', () => {
+      const mac = document.getElementById('mac').value.trim();
+      const pin = document.getElementById('pin').value.trim();
+      const url = buildPlaylistUrl();
+      const out = document.getElementById('out');
+      const status = document.getElementById('out-status');
+      const box = document.getElementById('out-url');
+      if (!mac || !pin || !url) {
+        status.textContent = 'Plotëso MAC, PIN dhe listën (M3U / Xtream / tekst).';
+        status.style.color = '#f87171';
+        out.classList.add('show');
+        return;
+      }
+      status.textContent = `Pajisja: ${mac} • PIN: ${pin} — Gati për import në IPTV Pro`;
+      status.style.color = '#22c55e';
+      box.textContent = url;
+      out.classList.add('show');
+    });
+
+    document.getElementById('btn-copy').addEventListener('click', async () => {
+      const txt = document.getElementById('out-url').textContent.trim();
+      if (!txt) return;
+      try { await navigator.clipboard.writeText(txt); } catch (_) {}
+    });
+
+    document.getElementById('btn-download').addEventListener('click', () => {
+      const raw = document.getElementById('raw-text').value.trim();
+      const url = document.getElementById('m3u-url').value.trim() || buildPlaylistUrl();
+      const content = raw || (`#EXTM3U\n#EXTINF:-1,IPTV Pro Playlist\n${url}\n`);
+      const blob = new Blob([content], { type: 'audio/x-mpegurl;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'playlist.m3u';
+      a.click();
+    });
+  </script>
+</body>
+</html>
