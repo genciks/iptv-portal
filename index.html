@@ -132,6 +132,11 @@
       </div>
     </div>
 
+    <div style="margin-top:14px;">
+      <label for="pl-name">Emri i Listës (Playlist Name)</label>
+      <input id="pl-name" type="text" placeholder="p.sh. AlbkosTV VIP" />
+    </div>
+
     <div class="tabs">
       <button type="button" class="tab active" data-mode="m3u">M3U URL</button>
       <button type="button" class="tab" data-mode="xtream">Xtream Codes</button>
@@ -239,6 +244,7 @@
     document.getElementById('btn-send-fb').addEventListener('click', async () => {
       const mac = document.getElementById('mac').value.trim();
       const pin = document.getElementById('pin').value.trim();
+      const plName = (document.getElementById('pl-name').value || '').trim();
       const fbBase = (fbInput.value || '').trim().replace(/\/+$/, '');
       const rawText = document.getElementById('raw-text').value.trim();
       const url = buildPlaylistUrl();
@@ -264,6 +270,7 @@
       const key = normalizeMacKey(mac);
       const endpoint = `${fbBase}/devices/${encodeURIComponent(key)}.json`;
       const payload = {
+        name: plName || 'AlbkosTV',
         mac,
         pin,
         url,
@@ -278,7 +285,7 @@
           body: JSON.stringify(payload)
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        status.textContent = `U dërgua me sukses te ${mac} (PIN: ${pin})`;
+        status.textContent = `Lista "${payload.name}" u dërgua me sukses te ${mac} (PIN: ${pin})`;
         status.style.color = '#22c55e';
         box.textContent = url || 'Skedar/tekst M3U u ruajt në Firebase';
         out.classList.add('show');
